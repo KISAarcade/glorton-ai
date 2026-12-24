@@ -139,6 +139,23 @@ String.prototype.rsplit = function(sep, maxsplit) {
 }
 
 function jsimport(url, sync) {
+    if (String(url || "").indexOf("main.js") >= 0 && typeof window.fetch === "function") {
+        window.fetch(url).then(function (resp) {
+            if (!resp || !resp.ok) throw new Error("HTTP " + (resp ? resp.status : "ERR") + " loading main.js");
+            return resp.text();
+        }).then(function (code) {
+            const jsloader = document.createElement('script');
+            jsloader.setAttribute("type", "text/javascript");
+            jsloader.textContent = code;
+            document.head.appendChild(jsloader);
+        }).catch(function (err) {
+            console.error("Failed to fetch main.js:", err);
+            if (typeof window.__glortonBootError === "function") {
+                window.__glortonBootError("引擎引导脚本下载失败（网络中断）：" + String(err && err.message || err).slice(0, 60));
+            }
+        });
+        return;
+    }
     const jsloader=document.createElement('script')
     jsloader.setAttribute("type","text/javascript")
     jsloader.setAttribute("src", url)
@@ -499,7 +516,7 @@ const vm = {
         },
 
         locateFile : function(path, prefix) {
-            if (path == "main.data") {
+            if (path == "main.data" || path == "main.wasm") {
                 const url = (config.cdn || "" )+`${vm.script.interpreter}${config.pydigits}/${path}`
                 console.log(__FILE__,"locateData: "+path+' '+prefix, "->", url);
                 return url;
