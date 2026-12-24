@@ -86,7 +86,7 @@ async def custom_site():
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
 
-    apk = "app.apk"
+    apk = "app.apk?v=11"
     bundle = "app"
 
     appdir = Path(f"/data/data/{bundle}") # /data/data/app
@@ -564,10 +564,15 @@ config = {
         if (qs.indexOf("mobile=1") >= 0) { window.__glortonIsMobile = 1; return; }
         if (qs.indexOf("mobile=0") >= 0) { window.__glortonIsMobile = 0; return; }
         var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        var anyCoarse = !!(window.matchMedia && window.matchMedia("(any-pointer: coarse)").matches);
         var fine = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
-        var uaMob = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|EdgeA|CriOS/i.test(navigator.userAgent || "");
+        var uaMob = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|EdgA|EdgeA|CriOS/i.test(navigator.userAgent || "");
         var touchPts = (navigator && navigator.maxTouchPoints) ? navigator.maxTouchPoints : 0;
-        window.__glortonIsMobile = (coarse || uaMob || (touchPts > 0 && !fine)) ? 1 : 0;
+        var smallScreen = Math.min(window.screen ? window.screen.width : 9999, window.screen ? window.screen.height : 9999) <= 600;
+        window.__glortonIsMobile = (coarse || uaMob || (anyCoarse && (smallScreen || !fine)) || (touchPts > 0 && !fine)) ? 1 : 0;
+        if (!window.__glortonIsMobile) {
+            window.addEventListener("touchstart", function () { window.__glortonIsMobile = 1; }, { once: true, passive: true });
+        }
     })();
     /* Immediately purge any stale old glorton-* SW caches (<5ms) so returning players never hit the old 6.3MB app.apk */
     if ("caches" in window) {
@@ -721,7 +726,7 @@ config = {
                 <div class="boot-energy-bar" aria-hidden="true"></div>
                 <div class="boot-kicker-row">
                     <span class="boot-kicker">KISA AI ARENA · 全息竞技终端</span>
-                    <span class="boot-chip">高清 6 角色 · 免 NumPy</span>
+                    <span class="boot-chip" id="boot-mode-chip">高清 6 角色 · 免 NumPy</span>
                 </div>
                 <div class="boot-bar-head">
                     <span class="boot-status-wrap">
@@ -792,6 +797,10 @@ config = {
     <script type="application/javascript">
     (function () {
         var elSplash = document.getElementById("kisa-boot-splash");
+        var elModeChip = document.getElementById("boot-mode-chip");
+        if (elModeChip) {
+            elModeChip.textContent = window.__glortonIsMobile ? "v11 高清 · 手机触控" : "v11 高清 · 电脑键鼠";
+        }
         var elStatus = document.getElementById("boot-status");
         var elPct = document.getElementById("boot-pct");
         var elFill = document.getElementById("boot-fill");
