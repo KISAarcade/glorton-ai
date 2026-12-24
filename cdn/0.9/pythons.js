@@ -716,6 +716,10 @@ console.warn("TODO: user defined canvas")
 
     // window resize
     function window_canvas_adjust(divider) {
+        if (typeof window.__glortonFitCanvas === "function" && !vm.config.debug) {
+            window.__glortonFitCanvas();
+            return;
+        }
         const canvas = vm.canvas2d
         var want_w
         var want_h
@@ -767,7 +771,7 @@ console.warn("TODO: user defined canvas")
             if (vm.config.debug)
                 console.warn("too wide : have",max_width,"want",want_w)
             want_w = max_width
-            want_h = Math.trunc(want_h / ar)
+            want_h = Math.trunc(want_w / ar)
         }
 
 
