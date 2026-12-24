@@ -1,4 +1,4 @@
-<html lang="zh-CN"><script src="https://pygame-web.github.io/archives/0.9/pythons.js" type=module id=site data-LINES=57 data-CONSOLE=25 data-python=python3.12 data-os=vtx,fs,snd,gui async defer>#<!--
+<html lang="zh-CN"><script src="./cdn/0.9/pythons.js" type=module id=site data-LINES=57 data-CONSOLE=25 data-python=python3.12 data-os=vtx,fs,snd,gui async defer>#<!--
 
 print("""
 Loading The Fight for Glorton from app.apk
@@ -188,7 +188,7 @@ config = {
     can_close : 0,
     archive : "app",
     gui_debug : 3,
-    cdn : "https://pygame-web.github.io/archives/0.9/",
+    cdn : new URL("./cdn/0.9/", window.location.href).href,
     autorun : 0,
     PYBUILD : "3.12"
 }
@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v2">
+    <meta name="glorton-mobile-build" content="slim-v6-complete">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -207,11 +207,6 @@ config = {
     <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes"/>
-
-    <link rel="preconnect" href="https://pygame-web.github.io" crossorigin>
-    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/cpythonrc.py">
-    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/vt/xterm.js">
-    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/vt/xterm-addon-image.js">
 
     <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
 
@@ -564,7 +559,137 @@ config = {
         }
     </style>
 
-    <script src="https://pygame-web.github.io/archives/0.9//browserfs.min.js"></script>
+    <script>
+    /* Immediately purge any stale old glorton-* SW caches (<5ms) so returning players never hit the old 6.3MB app.apk */
+    if ("caches" in window) {
+        caches.keys().then(function (keys) {
+            for (var i = 0; i < keys.length; i++) {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v6-complete") {
+                    caches.delete(keys[i]).catch(function () {});
+                }
+            }
+        }).catch(function () {});
+    }
+    /* Real-time zero-overhead byte progress tap for Pygbag WASM/Pygame/APK fetches & XHRs (runs before deferred pythons.js!) */
+    (function () {
+        var TRACKED = [
+            { key: "main.js",        label: "引擎引导脚本",       est: 4951434 },
+            { key: "main.wasm",      label: "Python WASM 核心",   est: 12716708 },
+            { key: "main.data",      label: "Python 运行环境",    est: 7577474 },
+            { key: "pygame_static",  label: "Pygame 图形引擎",    est: 2478965 },
+            { key: "app.apk",        label: "格洛顿完整战斗包",   est: 45394068 }
+        ];
+        var state = { files: {}, activeLabel: "网页引擎", totalEst: 73118649, lastByteMs: Date.now(), totalLoaded: 0 };
+        window.__glortonNetState = state;
+
+        function matchSpec(url) {
+            var s = String(url || "");
+            for (var i = 0; i < TRACKED.length; i++) {
+                if (s.indexOf(TRACKED[i].key) >= 0) return TRACKED[i];
+            }
+            return null;
+        }
+        function recordBytes(spec, loaded, total) {
+            var cur = state.files[spec.key] || { loaded: 0, total: spec.est };
+            if (loaded > cur.loaded) {
+                cur.loaded = loaded;
+                state.lastByteMs = Date.now();
+            }
+            if (total && total > 0) cur.total = total;
+            state.files[spec.key] = cur;
+            state.activeLabel = spec.label;
+            var sumL = 0, sumT = 0;
+            for (var i = 0; i < TRACKED.length; i++) {
+                var f = state.files[TRACKED[i].key];
+                sumL += f ? Math.min(f.loaded, f.total || TRACKED[i].est) : 0;
+                sumT += f && f.total ? f.total : TRACKED[i].est;
+            }
+            state.totalLoaded = sumL;
+            state.totalEst = Math.max(sumT, sumL, 1);
+            if (typeof window.__glortonOnNetTick === "function") {
+                window.__glortonOnNetTick(spec.label, cur.loaded, cur.total || spec.est, sumL, state.totalEst);
+            }
+        }
+
+        // 1. Transparent streaming wrapper around window.fetch (preserves Content-Type for instantiateStreaming + redirects pygame-web repo to local ./cdn/repo/!)
+        if (typeof window.fetch === "function" && typeof ReadableStream === "function") {
+            var origFetch = window.fetch.bind(window);
+            var REPO_PREFIX = "https://pygame-web.github.io/archives/repo/";
+            var ARCH_PREFIX = "https://pygame-web.github.io/archives/0.9/";
+            window.fetch = function (input, init) {
+                var url = (typeof input === "string") ? input : (input && input.url ? input.url : "");
+                if (url.indexOf(REPO_PREFIX) === 0) {
+                    url = new URL("./cdn/repo/" + url.slice(REPO_PREFIX.length), window.location.href).href;
+                    input = (typeof input === "string") ? url : new Request(url, input);
+                } else if (url.indexOf(ARCH_PREFIX) === 0) {
+                    url = new URL("./cdn/0.9/" + url.slice(ARCH_PREFIX.length), window.location.href).href;
+                    input = (typeof input === "string") ? url : new Request(url, input);
+                }
+                var spec = matchSpec(url);
+                var p = origFetch(input, init);
+                if (!spec) return p;
+                return p.then(function (resp) {
+                    if (!resp || !resp.ok || !resp.body || !resp.body.getReader) return resp;
+                    var total = parseInt(resp.headers.get("content-length") || "0", 10) || spec.est;
+                    var reader = resp.body.getReader();
+                    var loaded = 0;
+                    var stream = new ReadableStream({
+                        pull: function (controller) {
+                            return reader.read().then(function (res) {
+                                if (res.done) {
+                                    recordBytes(spec, Math.max(loaded, total), Math.max(loaded, total));
+                                    controller.close();
+                                    return;
+                                }
+                                loaded += res.value.byteLength;
+                                recordBytes(spec, loaded, Math.max(total, loaded));
+                                controller.enqueue(res.value);
+                            }, function (err) {
+                                controller.error(err);
+                            });
+                        },
+                        cancel: function (reason) {
+                            return reader.cancel(reason);
+                        }
+                    });
+                    return new Response(stream, {
+                        status: resp.status,
+                        statusText: resp.statusText,
+                        headers: resp.headers
+                    });
+                });
+            };
+        }
+
+        // 2. Transparent progress hook on XMLHttpRequest (used by Emscripten for main.data & app.apk!)
+        if (typeof XMLHttpRequest === "function") {
+            var origOpen = XMLHttpRequest.prototype.open;
+            var origSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function (method, url) {
+                this.__glortonSpec = matchSpec(url);
+                return origOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function () {
+                var spec = this.__glortonSpec;
+                if (spec) {
+                    this.addEventListener("progress", function (ev) {
+                        if (ev && ev.loaded > 0) {
+                            recordBytes(spec, ev.loaded, (ev.lengthComputable && ev.total > 0) ? ev.total : spec.est);
+                        }
+                    });
+                    this.addEventListener("load", function () {
+                        var f = state.files[spec.key];
+                        var fin = (f && f.loaded > 0) ? f.loaded : spec.est;
+                        recordBytes(spec, fin, fin);
+                    });
+                }
+                return origSend.apply(this, arguments);
+            };
+        }
+    })();
+    </script>
+
+    <script src="./cdn/0.9/browserfs.min.js"></script>
 
 </head>
 
@@ -587,19 +712,19 @@ config = {
                 <div class="boot-energy-bar" aria-hidden="true"></div>
                 <div class="boot-kicker-row">
                     <span class="boot-kicker">KISA AI ARENA · 全息竞技终端</span>
-                    <span class="boot-chip">瘦身高速版 6.3 MB</span>
+                    <span class="boot-chip">完整 6 角色 · 免 NumPy</span>
                 </div>
                 <div class="boot-bar-head">
                     <span class="boot-status-wrap">
                         <span class="boot-spinner" id="boot-spinner"></span>
-                        <span id="boot-status">正在连接全息引擎并预载资源...</span>
+                        <span id="boot-status">正在连接全息引擎...</span>
                     </span>
-                    <span class="boot-pct" id="boot-pct">4%</span>
+                    <span class="boot-pct" id="boot-pct">2%</span>
                 </div>
                 <div class="boot-track">
                     <div class="boot-fill" id="boot-fill"></div>
                 </div>
-                <div class="boot-meta" id="boot-meta">首次打开将拉取网页引擎与 6.3 MB 压缩资源包（已开启离线缓存，下次秒开）</div>
+                <div class="boot-meta" id="boot-meta">首次打开需拉取网页引擎与完整战斗资源包（共约 70 MB，本地离线缓存后下次秒开）</div>
             </div>
             <div class="boot-actions">
                 <button type="button" class="boot-cta-btn" id="boot-start-btn">
@@ -642,7 +767,7 @@ config = {
 
         <div id=box class="emscripten_border" hidden=true>
             <div id="info" class="trinfo"></div>
-            <iframe id="iframe" class="framed" name="iframe" width="470px" height="90%" allowtransparency="true" style="z-index:10;background:#FFFFFF;" frameborder="1" allowfullscreen="true" sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock" allow="autoplay; fullscreen *; gamepad; cross-origin-isolated" src="https://pygame-web.github.io/archives/0.9/empty.html" scrolling="yes"></iframe>
+            <iframe id="iframe" class="framed" name="iframe" width="470px" height="90%" allowtransparency="true" style="z-index:10;background:#FFFFFF;" frameborder="1" allowfullscreen="true" sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock" allow="autoplay; fullscreen *; gamepad; cross-origin-isolated" src="./cdn/0.9/empty.html" scrolling="yes"></iframe>
         </div>
     </div>
 
@@ -665,10 +790,13 @@ config = {
         var elSpinner = document.getElementById("boot-spinner");
         var btnStart = document.getElementById("boot-start-btn");
         var btnRetry = document.getElementById("boot-retry-btn");
-        var bestPct = 4;
+        var bestPct = 2;
         var lastTickMs = Date.now();
         var bootFinished = false;
         var waitingUserTap = false;
+        var speedSampleBytes = 0;
+        var speedSampleMs = Date.now();
+        var speedKbps = 0;
 
         function setUi(pct, statusText, metaText) {
             if (bootFinished) return;
@@ -680,6 +808,30 @@ config = {
             if (statusText && elStatus) elStatus.textContent = statusText;
             if (metaText && elMeta) elMeta.textContent = metaText;
         }
+
+        window.__glortonOnNetTick = function (label, curL, curT, sumL, sumT) {
+            if (bootFinished || waitingUserTap) return;
+            var now = Date.now();
+            if (now - speedSampleMs >= 1000) {
+                var dtSec = (now - speedSampleMs) / 1000;
+                speedKbps = Math.max(0, Math.round(((sumL - speedSampleBytes) / 1024) / dtSec));
+                speedSampleBytes = sumL;
+                speedSampleMs = now;
+            }
+            var ratio = Math.min(1, sumL / Math.max(1, sumT));
+            var pct = 4 + ratio * 82; // 4% -> 86% driven by REAL bytes downloaded!
+            var curMb = (curL / (1024 * 1024)).toFixed(1);
+            var curTotMb = (curT / (1024 * 1024)).toFixed(1);
+            var sumMb = (sumL / (1024 * 1024)).toFixed(1);
+            var sumTotMb = (sumT / (1024 * 1024)).toFixed(1);
+            var spdTxt = speedKbps > 0 ? (" · " + (speedKbps >= 1024 ? (speedKbps / 1024).toFixed(1) + " MB/s" : speedKbps + " KB/s")) : "";
+            setUi(
+                pct,
+                "正在下载 " + label + " (" + curMb + " / " + curTotMb + " MB)...",
+                "总下载进度：" + sumMb + " / " + sumTotMb + " MB" + spdTxt + "（完成后自动缓存，下次秒开）"
+            );
+            if (btnRetry) btnRetry.classList.remove("visible");
+        };
 
         window.__glortonBootStage = function (stage, pct, text) {
             setUi(pct, text);
@@ -734,7 +886,7 @@ config = {
                         if (name.indexOf("pythons.js") >= 0) setUi(12, "网页引擎脚本已就绪，正在拉取 Python 3.12 核心...");
                         else if (name.indexOf("main.wasm") >= 0) setUi(24, "Python WASM 核心下载完成，正在拉取运行环境...");
                         else if (name.indexOf("main.data") >= 0) setUi(34, "运行环境就绪，正在拉取 Pygame 图形引擎...");
-                        else if (name.indexOf("pygame_static") >= 0) setUi(46, "Pygame 引擎已装载，正在下载 6.3 MB 游戏资源包...");
+                        else if (name.indexOf("pygame_static") >= 0) setUi(46, "Pygame 引擎已装载，正在下载 43.3 MB 完整战斗资源包...");
                         else if (name.indexOf("app.apk") >= 0) setUi(72, "游戏资源包下载完成，正在解压挂载...");
                         else if (name.indexOf("numpy") >= 0) setUi(88, "AI 策略运算库已装载，即将进入主菜单...");
                     }
@@ -758,18 +910,20 @@ config = {
             }
         });
 
-        // Gentle heartbeat while waiting on large cross-border WASM downloads
+        // Heartbeat & REAL-stall watchdog: ONLY show retry if ZERO bytes arrive for >= 30 full seconds!
         var bootStartMs = Date.now();
         setInterval(function () {
             if (bootFinished || waitingUserTap) return;
-            var elapsed = Math.floor((Date.now() - bootStartMs) / 1000);
-            var idleSec = Math.floor((Date.now() - lastTickMs) / 1000);
-            if (bestPct < 10 && elapsed >= 3) {
-                setUi(8, "正在连接海外 Python WASM 引擎节点（" + elapsed + "s）...");
+            var now = Date.now();
+            var elapsed = Math.floor((now - bootStartMs) / 1000);
+            var netLast = (window.__glortonNetState && window.__glortonNetState.lastByteMs) || lastTickMs;
+            var idleSec = Math.floor((now - Math.max(lastTickMs, netLast)) / 1000);
+            if (bestPct < 6 && elapsed >= 3) {
+                setUi(5, "正在连接引擎节点（已等待 " + elapsed + "s）...");
             }
-            if (idleSec >= 18) {
+            if (idleSec >= 30) {
                 if (elMeta) {
-                    elMeta.textContent = "首次打开需拉取约 20 MB 网页引擎与资源（已用 " + elapsed + " 秒），完成后离线缓存下次秒开";
+                    elMeta.textContent = "已连续 " + idleSec + " 秒未收到新数据，网络可能中断，可点下方按钮重试";
                 }
                 if (btnRetry) btnRetry.classList.add("visible");
             }
