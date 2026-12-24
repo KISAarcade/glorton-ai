@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v10-dual-detect">
+    <meta name="glorton-mobile-build" content="slim-v11-hd-balanced">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -573,7 +573,7 @@ config = {
     if ("caches" in window) {
         caches.keys().then(function (keys) {
             for (var i = 0; i < keys.length; i++) {
-                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v10-dual-detect") {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v11-hd-balanced") {
                     caches.delete(keys[i]).catch(function () {});
                 }
             }
@@ -586,9 +586,9 @@ config = {
             { key: "main.wasm",      label: "Python WASM 核心",   est: 12716708 },
             { key: "main.data",      label: "Python 运行环境",    est: 7577474 },
             { key: "pygame_static",  label: "Pygame 图形引擎",    est: 2478965 },
-            { key: "app.apk",        label: "格洛顿完整战斗包",   est: 45394068 }
+            { key: "app.apk",        label: "格洛顿高清战斗包",   est: 58995904 }
         ];
-        var state = { files: {}, activeLabel: "网页引擎", totalEst: 73118649, lastByteMs: Date.now(), totalLoaded: 0 };
+        var state = { files: {}, activeLabel: "网页引擎", totalEst: 86720485, lastByteMs: Date.now(), totalLoaded: 0 };
         window.__glortonNetState = state;
 
         function matchSpec(url) {
@@ -721,7 +721,7 @@ config = {
                 <div class="boot-energy-bar" aria-hidden="true"></div>
                 <div class="boot-kicker-row">
                     <span class="boot-kicker">KISA AI ARENA · 全息竞技终端</span>
-                    <span class="boot-chip">完整 6 角色 · 免 NumPy</span>
+                    <span class="boot-chip">高清 6 角色 · 免 NumPy</span>
                 </div>
                 <div class="boot-bar-head">
                     <span class="boot-status-wrap">
@@ -733,7 +733,7 @@ config = {
                 <div class="boot-track">
                     <div class="boot-fill" id="boot-fill"></div>
                 </div>
-                <div class="boot-meta" id="boot-meta">首次打开需拉取网页引擎与完整战斗资源包（共约 70 MB，本地离线缓存后下次秒开）</div>
+                <div class="boot-meta" id="boot-meta">首次打开需拉取网页引擎与高清战斗资源包（共约 83 MB，本地离线缓存后下次秒开）</div>
             </div>
             <div class="boot-actions">
                 <button type="button" class="boot-cta-btn" id="boot-start-btn">
@@ -848,7 +848,7 @@ config = {
             if (stage === "engine") msg = "Python 3.12 网页引擎已就绪，正在挂载游戏资源包...";
             else if (stage === "apk_mb") {
                 var parts = p.split("|");
-                msg = "正在解压挂载完整战斗资源 (" + (parts[0] || "0") + " / " + (parts[1] || "43.3") + " MB)...";
+                msg = "正在解压挂载高清战斗资源 (" + (parts[0] || "0") + " / " + (parts[1] || "56.3") + " MB)...";
             } else if (stage === "apk_pct") msg = "正在挂载游戏资源包 (" + p + "%)...";
             else if (stage === "compile") msg = "资源包挂载完成，正在编译角色与 AI 模块...";
             else if (stage === "preload") msg = "正在预编译游戏脚本与加载贴图资源...";
@@ -909,7 +909,7 @@ config = {
                         if (name.indexOf("pythons.js") >= 0) setUi(12, "网页引擎脚本已就绪，正在拉取 Python 3.12 核心...");
                         else if (name.indexOf("main.wasm") >= 0) setUi(24, "Python WASM 核心下载完成，正在拉取运行环境...");
                         else if (name.indexOf("main.data") >= 0) setUi(34, "运行环境就绪，正在拉取 Pygame 图形引擎...");
-                        else if (name.indexOf("pygame_static") >= 0) setUi(46, "Pygame 引擎已装载，正在下载 43.3 MB 完整战斗资源包...");
+                        else if (name.indexOf("pygame_static") >= 0) setUi(46, "Pygame 引擎已装载，正在下载 56.3 MB 高清战斗资源包...");
                         else if (name.indexOf("app.apk") >= 0) setUi(72, "游戏资源包下载完成，正在解压挂载...");
                         else if (name.indexOf("numpy") >= 0) setUi(88, "AI 策略运算库已装载，即将进入主菜单...");
                     }
