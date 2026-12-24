@@ -48,7 +48,8 @@ def uy(*argv):
 
 def _boot_ui(stage, pct, text):
     try:
-        platform.window.__glortonBootStage(stage, pct, text)
+        import platform as _pf
+        _pf.window.__glortonBootStage(stage, pct, text)
     except Exception:
         pass
 
@@ -723,72 +724,70 @@ config = {
             }, 150);
         };
 
-        // Parallel streaming prefetch of app.apk with live MB progress + automatic retry + CacheStorage warm-up!
-        async function prefetchApk(attempt) {
-            try {
-                var resp = await fetch("./app.apk", { cache: "default" });
-                if (!resp.ok) throw new Error("HTTP " + resp.status);
-                var total = parseInt(resp.headers.get("content-length") || "0", 10) || 6595000;
-                if (resp.body && resp.body.getReader) {
-                    var reader = resp.body.getReader();
-                    var chunks = [];
-                    var loaded = 0;
-                    while (true) {
-                        var res = await reader.read();
-                        if (res.done) break;
-                        chunks.push(res.value);
-                        loaded += res.value.byteLength;
-                        var ratio = Math.min(1, loaded / total);
-                        var mbNow = (loaded / (1024 * 1024)).toFixed(2);
-                        var mbTot = (total / (1024 * 1024)).toFixed(2);
-                        if (bestPct < 34) {
-                            setUi(6 + ratio * 26, "正在预载游戏资源包 (" + mbNow + " / " + mbTot + " MB)...");
-                        }
+        // Observe Pygbag's REAL native network stages via lightweight PerformanceObserver (ZERO duplicate downloads!)
+        try {
+            if ("PerformanceObserver" in window) {
+                var obs = new PerformanceObserver(function (list) {
+                    var entries = list.getEntries();
+                    for (var i = 0; i < entries.length; i++) {
+                        var name = String(entries[i].name || "");
+                        if (name.indexOf("pythons.js") >= 0) setUi(12, "网页引擎脚本已就绪，正在拉取 Python 3.12 核心...");
+                        else if (name.indexOf("main.wasm") >= 0) setUi(24, "Python WASM 核心下载完成，正在拉取运行环境...");
+                        else if (name.indexOf("main.data") >= 0) setUi(34, "运行环境就绪，正在拉取 Pygame 图形引擎...");
+                        else if (name.indexOf("pygame_static") >= 0) setUi(46, "Pygame 引擎已装载，正在下载 6.3 MB 游戏资源包...");
+                        else if (name.indexOf("app.apk") >= 0) setUi(72, "游戏资源包下载完成，正在解压挂载...");
+                        else if (name.indexOf("numpy") >= 0) setUi(88, "AI 策略运算库已装载，即将进入主菜单...");
                     }
-                    if ("caches" in window) {
-                        try {
-                            var blob = new Blob(chunks, { type: "application/octet-stream" });
-                            var cache = await caches.open("glorton-slim-v2");
-                            await cache.put(new Request("./app.apk"), new Response(blob, {
-                                status: 200,
-                                headers: { "Content-Type": "application/octet-stream", "Content-Length": String(loaded) }
-                            }));
-                        } catch (_) {}
-                    }
-                } else {
-                    await resp.arrayBuffer();
-                }
-                if (bestPct < 34) {
-                    setUi(33, "游戏资源包已就绪，正在等待网页 Python 引擎完成初始化...");
-                }
-            } catch (err) {
-                if (attempt < 2 && !bootFinished) {
-                    setUi(bestPct, "资源包下载波动，正在自动第 " + (attempt + 2) + " 次重试...");
-                    setTimeout(function () { prefetchApk(attempt + 1); }, 1500);
-                } else if (!bootFinished) {
-                    window.__glortonBootError("资源包拉取超时，请检查网络后重试");
+                });
+                obs.observe({ type: "resource", buffered: true });
+            }
+        } catch (_) {}
+
+        // Surface any real mobile JS/WASM boot error directly on screen instead of silent freeze!
+        window.addEventListener("error", function (ev) {
+            if (!bootFinished && ev && ev.message) {
+                window.__glortonBootError("加载异常：" + String(ev.message).slice(0, 80));
+            }
+        });
+        window.addEventListener("unhandledrejection", function (ev) {
+            if (!bootFinished && ev && ev.reason) {
+                var msg = (ev.reason && ev.reason.message) ? ev.reason.message : String(ev.reason);
+                if (msg && msg.indexOf("Fullscreen") < 0 && msg.indexOf("orientation") < 0) {
+                    window.__glortonBootError("引擎加载受阻：" + msg.slice(0, 80));
                 }
             }
-        }
-        prefetchApk(0);
+        });
 
-        // Stall watchdog: never leave users guessing on a silent screen!
+        // Gentle heartbeat while waiting on large cross-border WASM downloads
+        var bootStartMs = Date.now();
         setInterval(function () {
             if (bootFinished || waitingUserTap) return;
+            var elapsed = Math.floor((Date.now() - bootStartMs) / 1000);
             var idleSec = Math.floor((Date.now() - lastTickMs) / 1000);
+            if (bestPct < 10 && elapsed >= 3) {
+                setUi(8, "正在连接海外 Python WASM 引擎节点（" + elapsed + "s）...");
+            }
             if (idleSec >= 18) {
                 if (elMeta) {
-                    elMeta.textContent = "跨境节点加载中（已等待 " + idleSec + " 秒），首次进游戏需拉取引擎，请稍候或点重试";
+                    elMeta.textContent = "首次打开需拉取约 20 MB 网页引擎与资源（已用 " + elapsed + " 秒），完成后离线缓存下次秒开";
                 }
                 if (btnRetry) btnRetry.classList.add("visible");
             }
         }, 2000);
 
-        btnStart && btnStart.addEventListener("click", function () {
+        // Tapping CTA button OR anywhere on splash while waiting for audio unlock immediately releases MM.UME!
+        function unlockAndStart() {
+            if (!waitingUserTap) return;
             if (window.MM) window.MM.UME = 1;
-            btnStart.classList.remove("visible");
+            if (btnStart) btnStart.classList.remove("visible");
             if (elSpinner) elSpinner.style.display = "";
             setUi(97, "正在唤醒音效并进入主菜单...");
+        }
+        btnStart && btnStart.addEventListener("click", unlockAndStart);
+        elSplash && elSplash.addEventListener("pointerdown", function (e) {
+            if (waitingUserTap && !(e.target && e.target.closest && e.target.closest("#boot-retry-btn"))) {
+                unlockAndStart();
+            }
         });
 
         btnRetry && btnRetry.addEventListener("click", function () {
