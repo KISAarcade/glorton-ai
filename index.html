@@ -1,0 +1,856 @@
+<html lang="zh-CN"><script src="https://pygame-web.github.io/archives/0.9/pythons.js" type=module id=site data-LINES=57 data-CONSOLE=25 data-python=python3.12 data-os=vtx,fs,snd,gui async defer>#<!--
+
+print("""
+Loading The Fight for Glorton from app.apk
+    Pygbag Version : 0.9.2
+    Template Version : 0.9.0
+    Python  : 3.12
+    CDN URL : https://pygame-web.github.io/archives/0.9/
+    Screen  : 1280x720
+    Title   : The Fight for Glorton
+    Folder  : app
+    Authors : pgw
+    SPDX-License-Identifier: cookiecutter.spdx
+
+""")
+
+
+# screen pixels (real, hardware)
+WIDTH=1024  # 1280
+HEIGHT=600  # 720
+
+# reference/idealized screen pixels
+REFX = 1980
+REFY = 1080
+
+def u(real, ref, v):
+    if abs(v)<0.9999999:
+        result = int( (float(real)/100.0) * (v*1000))
+        if v<0:
+            return real-result
+        return result
+    return int( (real/ref) * v )
+
+def ux(*argv):
+    global WIDTH, REFX
+    acc = 0
+    for v in argv:
+        acc += u(WIDTH, REFX, v)
+    return acc
+
+def uy(*argv):
+    global HEIGHT, REFY
+    acc = 0
+    for v in argv:
+        acc += u(HEIGHT, REFY, v)
+    return acc
+
+
+def _boot_ui(stage, pct, text):
+    try:
+        platform.window.__glortonBootStage(stage, pct, text)
+    except Exception:
+        pass
+
+
+# do not rename
+async def custom_site():
+
+    import sys
+    import asyncio
+    import platform
+    import json
+    from pathlib import Path
+
+    import embed
+
+    platform.document.body.style.background = "#05070E"
+    _boot_ui("engine", 32, "Python 3.12 网页引擎已就绪，正在挂载游戏资源包...")
+
+    import pygame
+
+    def compose():
+        pygame.display.update()
+        window.chromakey(None, *screen.get_colorkey(), 40)
+
+    pygame.init()
+    pygame.font.init()
+
+    screen = pygame.display.set_mode([ux(.100),uy(.100)], pygame.SRCALPHA, 32)
+    screen.set_colorkey( (0,0,0,0), pygame.RLEACCEL )
+    screen.fill( (0,0,0,0) )
+
+    compose()
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+    apk = "app.apk"
+    bundle = "app"
+
+    appdir = Path(f"/data/data/{bundle}") # /data/data/app
+    appdir.mkdir()
+
+    cfg = {
+        "io": "url",
+        "type":"mount",
+        "mount" : {
+            "point" : appdir.as_posix(),
+            "path" : "/",
+        },
+        "path" : f"/ => {appdir.as_posix()}",
+    }
+
+    track = platform.window.MM.prepare(apk, json.dumps(cfg))
+
+    def report_mount_progress():
+        total = track.len or 1
+        pos = min(track.pos or 0, total)
+        ratio = max(0.0, min(1.0, float(pos) / float(total)))
+        pct = 35 + int(ratio * 40)
+        if total > 100000:
+            mb_now = pos / (1024 * 1024)
+            mb_tot = total / (1024 * 1024)
+            _boot_ui("apk", pct, f"正在解压挂载游戏资源 ({mb_now:.1f} / {mb_tot:.1f} MB)...")
+        else:
+            _boot_ui("apk", pct, f"正在挂载游戏资源包 ({int(ratio * 100)}%)...")
+
+    while not track.ready:
+        report_mount_progress()
+        await asyncio.sleep(.08)
+
+    _boot_ui("compile", 78, "资源包挂载完成，正在编译角色与 AI 模块...")
+
+    # preloader will change dir and prepend it to sys.path
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+    # wait preloading complete (images and wasm compilation of bundled modules)
+    while embed.counter()<0:
+        _boot_ui("compile", 82, "正在预编译游戏脚本与加载贴图资源...")
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # start async top level machinery and add a console.
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+
+    __import__(__name__).__file__ = str(main)
+
+    def ui_callback(pkg, error=None):
+        if error:
+            try:
+                platform.window.__glortonBootError(f"运行库加载失败：{error}")
+            except Exception:
+                pass
+        else:
+            _boot_ui("pkg", 89, f"正在装载运行库 [{pkg}]（首次加载将自动离线缓存）...")
+
+    # Wait for user media interaction if required (shown via sleek Chinese CTA button!)
+    if not platform.window.MM.UME:
+        try:
+            platform.window.__glortonBootReady()
+        except Exception:
+            pass
+        print("* Waiting for media user engagement : please click/touch page *")
+        while not platform.window.MM.UME:
+            await asyncio.sleep(.08)
+
+    _boot_ui("launch", 96, "正在启动《格洛顿大乱斗》...")
+    screen.fill( (0,0,0,0) )
+    pygame.display.flip()
+
+    try:
+        platform.window.__glortonBootLaunch()
+    except Exception:
+        pass
+
+    await shell.runpy(main, callback=ui_callback)
+
+
+import asyncio
+
+asyncio.run( custom_site() )
+
+# BEGIN BLOCK
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+--><script type="application/javascript">
+// END BLOCK
+
+config = {
+    xtermjs : "1" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 0,
+    ume_block : 0,
+    can_close : 0,
+    archive : "app",
+    gui_debug : 3,
+    cdn : "https://pygame-web.github.io/archives/0.9/",
+    autorun : 0,
+    PYBUILD : "3.12"
+}
+
+</script>
+
+    <title>The Fight for Glorton · 格洛顿大乱斗</title>
+    <meta name="glorton-mobile-build" content="slim-v2">
+    <meta name="theme-color" content="#070914">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Glorton">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+
+    <link rel="preconnect" href="https://pygame-web.github.io" crossorigin>
+    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/cpythonrc.py">
+    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/vt/xterm.js">
+    <link rel="prefetch" href="https://pygame-web.github.io/archives/0.9/vt/xterm-addon-image.js">
+
+    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+
+    <style>
+        #status, #progress, #transfer { display: none !important; }
+
+        html, body {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            background: #05070E !important;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #F8FAFC;
+        }
+
+        canvas.emscripten {
+            border: 0 none;
+            position: fixed !important;
+            top: env(safe-area-inset-top, 0px) !important;
+            right: env(safe-area-inset-right, 0px) !important;
+            bottom: env(safe-area-inset-bottom, 0px) !important;
+            left: env(safe-area-inset-left, 0px) !important;
+            width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+            height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+            height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 5;
+            touch-action: none;
+            background: #000 !important;
+        }
+
+        /* ===== Unified EP2 v2_chamfer Frosted-Glass Holographic Boot Preloader (matching holo_ui.py) ===== */
+        #kisa-boot-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px 22px;
+            background:
+                radial-gradient(ellipse at 18% 30%, rgba(168, 117, 255, 0.10), transparent 52%),
+                radial-gradient(ellipse at 84% 76%, rgba(56, 189, 248, 0.09), transparent 48%),
+                linear-gradient(125deg, #12151C 0%, #090C13 48%, #04060A 100%);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+        }
+        #kisa-boot-splash::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.22;
+            background-image:
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 4px);
+        }
+        #kisa-boot-splash.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .boot-stars {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(132deg, rgba(255, 255, 255, 0.04) 0%, transparent 32%, transparent 66%, rgba(168, 117, 255, 0.05) 100%);
+        }
+        .boot-wrap {
+            position: relative;
+            z-index: 2;
+            width: min(540px, 92vw);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .boot-logo-lockup {
+            text-align: center;
+            line-height: 0.94;
+            user-select: none;
+        }
+        .boot-logo-small {
+            font-size: clamp(11px, 2vw, 14px);
+            font-weight: 900;
+            letter-spacing: 0.32em;
+            color: #94A3B8;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+        }
+        .boot-logo-main {
+            margin: 2px 0;
+            font-size: clamp(28px, 6vw, 44px);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            background: linear-gradient(180deg, #E2E8F0 0%, #94A3B8 58%, #64748B 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+        }
+        /* Chamfered Obsidian Frosted-Glass Panel (EP2 v2_chamfer exact aesthetic) */
+        .boot-card {
+            position: relative;
+            width: 100%;
+            padding: 18px 22px 17px 26px;
+            background: linear-gradient(168deg, rgba(16, 23, 40, 0.86) 0%, rgba(7, 11, 20, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            clip-path: polygon(12px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 4px 100%, 0 calc(100% - 4px), 0 12px);
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+            text-align: left;
+            overflow: hidden;
+        }
+        /* Gossamer optical hairline border + subtle diagonal sheen */
+        .boot-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(118deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 28%, transparent 45%, rgba(255, 255, 255, 0.04) 55%, transparent 72%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        /* Dual-tone luminous bottom laser rail */
+        .boot-card::after {
+            content: "";
+            position: absolute;
+            left: 6px;
+            right: 12px;
+            bottom: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #A875FF 0%, #38BDF8 55%, #34D399 100%);
+            box-shadow: 0 0 12px rgba(168, 117, 255, 0.75), 0 0 18px rgba(56, 189, 248, 0.55);
+            pointer-events: none;
+        }
+        /* Left-edge vertical vendor energy bar */
+        .boot-energy-bar {
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 4px;
+            width: 4px;
+            background: linear-gradient(180deg, #C084FC 0%, #38BDF8 100%);
+            box-shadow: 0 0 16px rgba(168, 117, 255, 0.72);
+        }
+        .boot-kicker-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .boot-kicker {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: #CBD5E1;
+        }
+        .boot-chip {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 9px;
+            background: rgba(168, 117, 255, 0.16);
+            border: 1px solid rgba(168, 117, 255, 0.45);
+            color: #E9D5FF;
+            clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+        }
+        .boot-bar-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #F1F5F9;
+        }
+        .boot-status-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .boot-spinner {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.24);
+            border-top-color: #38BDF8;
+            animation: bootSpin 0.8s linear infinite;
+        }
+        @keyframes bootSpin { to { transform: rotate(360deg); } }
+        .boot-pct {
+            flex-shrink: 0;
+            font-size: 14px;
+            font-weight: 900;
+            color: #7DD3FC;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+        }
+        /* Slanted Holographic Laser Progress Rail */
+        .boot-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(5, 9, 18, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+            overflow: hidden;
+        }
+        .boot-fill {
+            width: 4%;
+            height: 100%;
+            background: linear-gradient(90deg, #A875FF 0%, #38BDF8 58%, #34D399 100%);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.72);
+            transition: width 0.22s ease;
+        }
+        .boot-meta {
+            margin-top: 9px;
+            font-size: 11.5px;
+            color: #94A3B8;
+            line-height: 1.5;
+        }
+        .boot-actions {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        /* Slanted Parallelogram Holographic Menu CTA (matches 01/02/03/04 bars in 01_main_menu_v3.png!) */
+        .boot-cta-btn {
+            display: none;
+            position: relative;
+            padding: 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            filter: drop-shadow(0 8px 22px rgba(168, 117, 255, 0.35));
+            animation: bootPulse 1.8s ease-in-out infinite;
+        }
+        .boot-cta-btn.visible { display: inline-flex; align-items: stretch; }
+        .boot-cta-idx {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #B580FF 0%, #935BFF 100%);
+            color: #090C14;
+            font-size: 13.5px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+        }
+        .boot-cta-body {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 26px 10px 18px;
+            margin-left: -8px;
+            background: linear-gradient(160deg, rgba(22, 30, 52, 0.92), rgba(9, 13, 24, 0.96));
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+            border-bottom: 2px solid #A875FF;
+            color: #F8FAFC;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+        }
+        @keyframes bootPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 8px 20px rgba(168, 117, 255, 0.36)); }
+            50% { transform: scale(1.03); filter: drop-shadow(0 10px 28px rgba(56, 189, 248, 0.56)); }
+        }
+        .boot-retry-btn {
+            display: none;
+            padding: 8px 18px;
+            border: 1px solid rgba(245, 158, 11, 0.65);
+            background: linear-gradient(160deg, rgba(30, 22, 14, 0.88), rgba(14, 12, 10, 0.94));
+            border-bottom: 2px solid #F59E0B;
+            color: #FDE68A;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+        }
+        .boot-retry-btn.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* ===== Responsive Rotate Guard (Unified v2_chamfer Obsidian Glass) ===== */
+        #rotate-device {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px;
+            color: #F8FAFC;
+            background: linear-gradient(135deg, rgba(16, 20, 30, 0.97), rgba(5, 7, 12, 0.99));
+            backdrop-filter: blur(16px);
+            text-align: center;
+        }
+        .rot-phone {
+            width: 56px;
+            height: 94px;
+            border-radius: 13px;
+            border: 2.5px solid #38BDF8;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.42);
+            animation: rotAnim 2.2s ease-in-out infinite;
+        }
+        @keyframes rotAnim {
+            0%, 18% { transform: rotate(0deg); }
+            45%, 72% { transform: rotate(-90deg); }
+            90%, 100% { transform: rotate(0deg); }
+        }
+        .rot-title { font-size: 19px; font-weight: 900; letter-spacing: 0.06em; }
+        .rot-sub { font-size: 13px; color: #94A3B8; max-width: 280px; line-height: 1.5; }
+        .rot-skip {
+            margin-top: 4px;
+            padding: 8px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-bottom: 2px solid #38BDF8;
+            background: rgba(14, 20, 34, 0.82);
+            color: #E2E8F0;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+        }
+        @media (orientation: portrait) and (max-width: 860px) and (pointer: coarse) {
+            body:not(.rotate-dismissed) #rotate-device { display: flex; }
+        }
+
+        @media (max-height: 440px) {
+            .boot-wrap { gap: 9px; }
+            .boot-card { padding: 13px 16px 12px 20px; }
+            .boot-kicker-row { margin-bottom: 7px; }
+            .boot-meta { margin-top: 6px; font-size: 11px; }
+        }
+    </style>
+
+    <script src="https://pygame-web.github.io/archives/0.9//browserfs.min.js"></script>
+
+</head>
+
+<body>
+    <div id="rotate-device">
+        <div class="rot-phone" aria-hidden="true"></div>
+        <div class="rot-title">请将手机横屏游玩</div>
+        <div class="rot-sub">安卓 / iPhone 横屏体验更佳；iPhone 也可点 Safari 底部“共享 → 添加到主屏幕”全屏运行</div>
+        <button type="button" class="rot-skip" id="btn-rot-skip">先竖屏继续</button>
+    </div>
+
+    <div id="kisa-boot-splash" aria-label="游戏加载界面">
+        <div class="boot-stars"></div>
+        <div class="boot-wrap">
+            <div class="boot-logo-lockup">
+                <div class="boot-logo-small">THE FIGHT FOR</div>
+                <div class="boot-logo-main">GLORTON</div>
+            </div>
+            <div class="boot-card">
+                <div class="boot-energy-bar" aria-hidden="true"></div>
+                <div class="boot-kicker-row">
+                    <span class="boot-kicker">KISA AI ARENA · 全息竞技终端</span>
+                    <span class="boot-chip">瘦身高速版 6.3 MB</span>
+                </div>
+                <div class="boot-bar-head">
+                    <span class="boot-status-wrap">
+                        <span class="boot-spinner" id="boot-spinner"></span>
+                        <span id="boot-status">正在连接全息引擎并预载资源...</span>
+                    </span>
+                    <span class="boot-pct" id="boot-pct">4%</span>
+                </div>
+                <div class="boot-track">
+                    <div class="boot-fill" id="boot-fill"></div>
+                </div>
+                <div class="boot-meta" id="boot-meta">首次打开将拉取网页引擎与 6.3 MB 压缩资源包（已开启离线缓存，下次秒开）</div>
+            </div>
+            <div class="boot-actions">
+                <button type="button" class="boot-cta-btn" id="boot-start-btn">
+                    <span class="boot-cta-idx">01</span>
+                    <span class="boot-cta-body">资源已就绪 · 点击进入战场</span>
+                </button>
+                <button type="button" class="boot-retry-btn" id="boot-retry-btn">🔄 网络波动？点此重新加载</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transfer" align=center>
+        <div class="emscripten" id="status">Downloading...</div>
+        <div class="emscripten">
+            <progress value="0" max="100" id="progress"></progress>
+        </div>
+    </div>
+
+    <canvas class="emscripten" id="canvas" width="1px" height="1px" oncontextmenu="event.preventDefault()" tabindex=1></canvas>
+
+    <div id=html></div>
+
+    <div id=crt class=bottomright hidden>
+        <div id="system" hidden>
+            <div class="button-container">
+                <button id="aiostop" disabled>AIO</button>
+                <button id="aiopaused_true" disabled>AIO</button>
+                <button id="aiopaused_false" disabled>AIO</button>
+                <button id="pygame_mixer_music_pause" disabled>Music</button>
+            </div>
+            <div class="button-container">
+                <div id=load_min>min</div>
+                <div id=load_avg>avg</div>
+                <div id=load_max>max</div>
+                <button id="load_rst" disabled>RESET</button>
+            </div>
+            <div id="level"></div>
+            <div id="stateBattery"></div>
+        </div>
+
+        <div id=box class="emscripten_border" hidden=true>
+            <div id="info" class="trinfo"></div>
+            <iframe id="iframe" class="framed" name="iframe" width="470px" height="90%" allowtransparency="true" style="z-index:10;background:#FFFFFF;" frameborder="1" allowfullscreen="true" sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock" allow="autoplay; fullscreen *; gamepad; cross-origin-isolated" src="https://pygame-web.github.io/archives/0.9/empty.html" scrolling="yes"></iframe>
+        </div>
+    </div>
+
+    <div id="dlg" hidden>
+        <input type="file" id="dlg_multifile" multiple accept="image/*">
+        <label for="dlg_multifile">Select files</label>
+    </div>
+
+    <div id="pyconsole" hidden>
+        <div id="terminal" tabIndex=1 align="left"></div>
+    </div>
+
+    <script type="application/javascript">
+    (function () {
+        var elSplash = document.getElementById("kisa-boot-splash");
+        var elStatus = document.getElementById("boot-status");
+        var elPct = document.getElementById("boot-pct");
+        var elFill = document.getElementById("boot-fill");
+        var elMeta = document.getElementById("boot-meta");
+        var elSpinner = document.getElementById("boot-spinner");
+        var btnStart = document.getElementById("boot-start-btn");
+        var btnRetry = document.getElementById("boot-retry-btn");
+        var bestPct = 4;
+        var lastTickMs = Date.now();
+        var bootFinished = false;
+        var waitingUserTap = false;
+
+        function setUi(pct, statusText, metaText) {
+            if (bootFinished) return;
+            var p = Math.max(bestPct, Math.min(100, Math.round(pct)));
+            bestPct = p;
+            lastTickMs = Date.now();
+            if (elPct) elPct.textContent = p + "%";
+            if (elFill) elFill.style.width = p + "%";
+            if (statusText && elStatus) elStatus.textContent = statusText;
+            if (metaText && elMeta) elMeta.textContent = metaText;
+        }
+
+        window.__glortonBootStage = function (stage, pct, text) {
+            setUi(pct, text);
+        };
+
+        window.__glortonBootReady = function () {
+            if (bootFinished) return;
+            waitingUserTap = true;
+            setUi(95, "全部资源已就绪！点击下方按钮开启声音并开打");
+            if (elSpinner) elSpinner.style.display = "none";
+            if (btnStart) btnStart.classList.add("visible");
+            if (btnRetry) btnRetry.classList.remove("visible");
+        };
+
+        window.__glortonBootError = function (msg) {
+            if (elStatus) elStatus.textContent = msg || "加载遇到网络波动，请重试";
+            if (elMeta) elMeta.textContent = "跨境网络偶尔丢包，点下方按钮重新拉取即可（已下载部分会自动走缓存）";
+            if (btnRetry) btnRetry.classList.add("visible");
+        };
+
+        window.__glortonBootLaunch = function () {
+            waitingUserTap = false;
+            if (btnStart) btnStart.classList.remove("visible");
+            if (btnRetry) btnRetry.classList.remove("visible");
+            setUi(100, "正在进入战场，祝你玩得开心！");
+            var hiddenOnce = false;
+            var hideSplash = function () {
+                if (hiddenOnce) return;
+                hiddenOnce = true;
+                bootFinished = true;
+                if (elSplash) elSplash.classList.add("is-hidden");
+            };
+            // Wait briefly for main.py to create the game surface & paint first frame, then fade smoothly!
+            var t0 = Date.now();
+            var poll = setInterval(function () {
+                var c = document.getElementById("canvas");
+                var resized = c && (c.width >= 600 || c.height >= 400);
+                if ((resized && Date.now() - t0 > 900) || Date.now() - t0 > 3200) {
+                    clearInterval(poll);
+                    hideSplash();
+                }
+            }, 150);
+        };
+
+        // Parallel streaming prefetch of app.apk with live MB progress + automatic retry + CacheStorage warm-up!
+        async function prefetchApk(attempt) {
+            try {
+                var resp = await fetch("./app.apk", { cache: "default" });
+                if (!resp.ok) throw new Error("HTTP " + resp.status);
+                var total = parseInt(resp.headers.get("content-length") || "0", 10) || 6595000;
+                if (resp.body && resp.body.getReader) {
+                    var reader = resp.body.getReader();
+                    var chunks = [];
+                    var loaded = 0;
+                    while (true) {
+                        var res = await reader.read();
+                        if (res.done) break;
+                        chunks.push(res.value);
+                        loaded += res.value.byteLength;
+                        var ratio = Math.min(1, loaded / total);
+                        var mbNow = (loaded / (1024 * 1024)).toFixed(2);
+                        var mbTot = (total / (1024 * 1024)).toFixed(2);
+                        if (bestPct < 34) {
+                            setUi(6 + ratio * 26, "正在预载游戏资源包 (" + mbNow + " / " + mbTot + " MB)...");
+                        }
+                    }
+                    if ("caches" in window) {
+                        try {
+                            var blob = new Blob(chunks, { type: "application/octet-stream" });
+                            var cache = await caches.open("glorton-slim-v2");
+                            await cache.put(new Request("./app.apk"), new Response(blob, {
+                                status: 200,
+                                headers: { "Content-Type": "application/octet-stream", "Content-Length": String(loaded) }
+                            }));
+                        } catch (_) {}
+                    }
+                } else {
+                    await resp.arrayBuffer();
+                }
+                if (bestPct < 34) {
+                    setUi(33, "游戏资源包已就绪，正在等待网页 Python 引擎完成初始化...");
+                }
+            } catch (err) {
+                if (attempt < 2 && !bootFinished) {
+                    setUi(bestPct, "资源包下载波动，正在自动第 " + (attempt + 2) + " 次重试...");
+                    setTimeout(function () { prefetchApk(attempt + 1); }, 1500);
+                } else if (!bootFinished) {
+                    window.__glortonBootError("资源包拉取超时，请检查网络后重试");
+                }
+            }
+        }
+        prefetchApk(0);
+
+        // Stall watchdog: never leave users guessing on a silent screen!
+        setInterval(function () {
+            if (bootFinished || waitingUserTap) return;
+            var idleSec = Math.floor((Date.now() - lastTickMs) / 1000);
+            if (idleSec >= 18) {
+                if (elMeta) {
+                    elMeta.textContent = "跨境节点加载中（已等待 " + idleSec + " 秒），首次进游戏需拉取引擎，请稍候或点重试";
+                }
+                if (btnRetry) btnRetry.classList.add("visible");
+            }
+        }, 2000);
+
+        btnStart && btnStart.addEventListener("click", function () {
+            if (window.MM) window.MM.UME = 1;
+            btnStart.classList.remove("visible");
+            if (elSpinner) elSpinner.style.display = "";
+            setUi(97, "正在唤醒音效并进入主菜单...");
+        });
+
+        btnRetry && btnRetry.addEventListener("click", function () {
+            window.location.reload();
+        });
+
+        var btnRotSkip = document.getElementById("btn-rot-skip");
+        btnRotSkip && btnRotSkip.addEventListener("click", function () {
+            document.body.classList.add("rotate-dismissed");
+        });
+    })();
+
+    async function custom_onload(debug_hidden) {
+        pyconsole.hidden = debug_hidden;
+        system.hidden = debug_hidden;
+        transfer.hidden = true;
+        info.hidden = debug_hidden;
+        box.hidden = debug_hidden;
+    }
+
+    function custom_prerun() {}
+
+    function custom_postrun() {
+        window.addEventListener("keydown", function(e) {
+            if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code) > -1) {
+                if (!python.config.debug)
+                    e.preventDefault();
+            }
+        }, false);
+    }
+
+    function debug() {
+        python.config.debug = true;
+        custom_onload(false);
+        Module.PyRun_SimpleString("shell.uptime()");
+        window_resize();
+    }
+
+    function info_inline(data){ document.getElementById("info").innerHTML = data; }
+    function info_online(url) {
+        fetch(url).then(function(r){ return r.text(); }).then(info_inline).catch(function(e){ console.warn(e); });
+    }
+    function frame_online(url) { window.frames["iframe"].location = url; }
+    </script>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+      document.addEventListener("touchmove", function (event) {
+        if (!event.target || !event.target.closest || !event.target.closest("#kisa-boot-splash")) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+      window.addEventListener("pointerdown", function () {
+        var root = document.documentElement;
+        if (root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(function () {});
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+      }, { once: true });
+    </script>
+
+</body>
+</html>
