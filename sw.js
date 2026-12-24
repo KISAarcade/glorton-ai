@@ -1,4 +1,4 @@
-const CACHE_NAME = "glorton-slim-v8-nostretch";
+const CACHE_NAME = "glorton-slim-v9-pc-clean";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./favicon.png"];
 const PYGAME_CDN = "pygame-web.github.io";
 
