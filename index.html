@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v9-pc-clean">
+    <meta name="glorton-mobile-build" content="slim-v10-dual-detect">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -558,11 +558,22 @@ config = {
     </style>
 
     <script>
+    /* Native JS mobile/touch vs desktop PC detection (read directly as plain int by main.py — zero Pygbag proxy failure!) */
+    (function () {
+        var qs = String(window.location.search || "");
+        if (qs.indexOf("mobile=1") >= 0) { window.__glortonIsMobile = 1; return; }
+        if (qs.indexOf("mobile=0") >= 0) { window.__glortonIsMobile = 0; return; }
+        var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        var fine = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
+        var uaMob = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|EdgeA|CriOS/i.test(navigator.userAgent || "");
+        var touchPts = (navigator && navigator.maxTouchPoints) ? navigator.maxTouchPoints : 0;
+        window.__glortonIsMobile = (coarse || uaMob || (touchPts > 0 && !fine)) ? 1 : 0;
+    })();
     /* Immediately purge any stale old glorton-* SW caches (<5ms) so returning players never hit the old 6.3MB app.apk */
     if ("caches" in window) {
         caches.keys().then(function (keys) {
             for (var i = 0; i < keys.length; i++) {
-                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v9-pc-clean") {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v10-dual-detect") {
                     caches.delete(keys[i]).catch(function () {});
                 }
             }
