@@ -86,7 +86,7 @@ async def custom_site():
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
 
-    apk = "app.apk?v=13"
+    apk = "app.apk?v=14"
     bundle = "app"
 
     appdir = Path(f"/data/data/{bundle}") # /data/data/app
@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v13-rgba-mogadishu">
+    <meta name="glorton-mobile-build" content="slim-v14-mogadishu-oob">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -578,7 +578,7 @@ config = {
     if ("caches" in window) {
         caches.keys().then(function (keys) {
             for (var i = 0; i < keys.length; i++) {
-                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v13-rgba-mogadishu") {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v14-mogadishu-oob") {
                     caches.delete(keys[i]).catch(function () {});
                 }
             }
@@ -799,7 +799,7 @@ config = {
         var elSplash = document.getElementById("kisa-boot-splash");
         var elModeChip = document.getElementById("boot-mode-chip");
         if (elModeChip) {
-            elModeChip.textContent = window.__glortonIsMobile ? "v13 贴图&沙漠修复 · 手机触控" : "v13 贴图&沙漠修复 · 电脑键鼠";
+            elModeChip.textContent = window.__glortonIsMobile ? "v14 界外&贴图修复 · 手机触控" : "v14 界外&贴图修复 · 电脑键鼠";
         }
         var elStatus = document.getElementById("boot-status");
         var elPct = document.getElementById("boot-pct");
