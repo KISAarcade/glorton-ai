@@ -86,7 +86,7 @@ async def custom_site():
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
 
-    apk = "app.apk?v=15"
+    apk = "app.apk?v=16"
     bundle = "app"
 
     appdir = Path(f"/data/data/{bundle}") # /data/data/app
@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v15-v26-difficulty">
+    <meta name="glorton-mobile-build" content="slim-v16-difficulty-combo">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -578,7 +578,7 @@ config = {
     if ("caches" in window) {
         caches.keys().then(function (keys) {
             for (var i = 0; i < keys.length; i++) {
-                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v15-v26-difficulty") {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v16-difficulty-combo") {
                     caches.delete(keys[i]).catch(function () {});
                 }
             }
@@ -591,9 +591,9 @@ config = {
             { key: "main.wasm",      label: "Python WASM 核心",   est: 12716708 },
             { key: "main.data",      label: "Python 运行环境",    est: 7577474 },
             { key: "pygame_static",  label: "Pygame 图形引擎",    est: 2478965 },
-            { key: "app.apk",        label: "格洛顿高清战斗包",   est: 60306951 }
+            { key: "app.apk",        label: "格洛顿高清战斗包",   est: 60358340 }
         ];
-        var state = { files: {}, activeLabel: "网页引擎", totalEst: 88031532, lastByteMs: Date.now(), totalLoaded: 0 };
+        var state = { files: {}, activeLabel: "网页引擎", totalEst: 88082921, lastByteMs: Date.now(), totalLoaded: 0 };
         window.__glortonNetState = state;
 
         function matchSpec(url) {
@@ -799,7 +799,7 @@ config = {
         var elSplash = document.getElementById("kisa-boot-splash");
         var elModeChip = document.getElementById("boot-mode-chip");
         if (elModeChip) {
-            elModeChip.textContent = window.__glortonIsMobile ? "v15 V2.6双难度 · 手机触控" : "v15 V2.6双难度 · 电脑键鼠";
+            elModeChip.textContent = window.__glortonIsMobile ? "v16 双难度+连招表 · 手机触控" : "v16 双难度+连招表 · 电脑键鼠";
         }
         var elStatus = document.getElementById("boot-status");
         var elPct = document.getElementById("boot-pct");
