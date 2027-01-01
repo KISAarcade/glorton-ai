@@ -86,7 +86,7 @@ async def custom_site():
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
 
-    apk = "app.apk?v=14"
+    apk = "app.apk?v=15"
     bundle = "app"
 
     appdir = Path(f"/data/data/{bundle}") # /data/data/app
@@ -196,7 +196,7 @@ config = {
 </script>
 
     <title>The Fight for Glorton · 格洛顿大乱斗</title>
-    <meta name="glorton-mobile-build" content="slim-v14-mogadishu-oob">
+    <meta name="glorton-mobile-build" content="slim-v15-v26-difficulty">
     <meta name="theme-color" content="#070914">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Glorton">
@@ -578,7 +578,7 @@ config = {
     if ("caches" in window) {
         caches.keys().then(function (keys) {
             for (var i = 0; i < keys.length; i++) {
-                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v14-mogadishu-oob") {
+                if (keys[i].indexOf("glorton-") === 0 && keys[i] !== "glorton-slim-v15-v26-difficulty") {
                     caches.delete(keys[i]).catch(function () {});
                 }
             }
@@ -591,9 +591,9 @@ config = {
             { key: "main.wasm",      label: "Python WASM 核心",   est: 12716708 },
             { key: "main.data",      label: "Python 运行环境",    est: 7577474 },
             { key: "pygame_static",  label: "Pygame 图形引擎",    est: 2478965 },
-            { key: "app.apk",        label: "格洛顿高清战斗包",   est: 60159795 }
+            { key: "app.apk",        label: "格洛顿高清战斗包",   est: 60306951 }
         ];
-        var state = { files: {}, activeLabel: "网页引擎", totalEst: 87884376, lastByteMs: Date.now(), totalLoaded: 0 };
+        var state = { files: {}, activeLabel: "网页引擎", totalEst: 88031532, lastByteMs: Date.now(), totalLoaded: 0 };
         window.__glortonNetState = state;
 
         function matchSpec(url) {
@@ -738,7 +738,7 @@ config = {
                 <div class="boot-track">
                     <div class="boot-fill" id="boot-fill"></div>
                 </div>
-                <div class="boot-meta" id="boot-meta">首次打开需拉取网页引擎与高清战斗资源包（共约 83 MB，本地离线缓存后下次秒开）</div>
+                <div class="boot-meta" id="boot-meta">首次打开需拉取网页引擎与高清战斗资源包（共约 84 MB，本地离线缓存后下次秒开）</div>
             </div>
             <div class="boot-actions">
                 <button type="button" class="boot-cta-btn" id="boot-start-btn">
@@ -799,7 +799,7 @@ config = {
         var elSplash = document.getElementById("kisa-boot-splash");
         var elModeChip = document.getElementById("boot-mode-chip");
         if (elModeChip) {
-            elModeChip.textContent = window.__glortonIsMobile ? "v14 界外&贴图修复 · 手机触控" : "v14 界外&贴图修复 · 电脑键鼠";
+            elModeChip.textContent = window.__glortonIsMobile ? "v15 V2.6双难度 · 手机触控" : "v15 V2.6双难度 · 电脑键鼠";
         }
         var elStatus = document.getElementById("boot-status");
         var elPct = document.getElementById("boot-pct");
@@ -857,7 +857,7 @@ config = {
             if (stage === "engine") msg = "Python 3.12 网页引擎已就绪，正在挂载游戏资源包...";
             else if (stage === "apk_mb") {
                 var parts = p.split("|");
-                msg = "正在解压挂载高清战斗资源 (" + (parts[0] || "0") + " / " + (parts[1] || "56.3") + " MB)...";
+                msg = "正在解压挂载高清战斗资源 (" + (parts[0] || "0") + " / " + (parts[1] || "57.5") + " MB)...";
             } else if (stage === "apk_pct") msg = "正在挂载游戏资源包 (" + p + "%)...";
             else if (stage === "compile") msg = "资源包挂载完成，正在编译角色与 AI 模块...";
             else if (stage === "preload") msg = "正在预编译游戏脚本与加载贴图资源...";
